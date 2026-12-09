@@ -384,3 +384,41 @@ test('Do not insert into empty list if outside emptyInsertThreshold', async brow
 		})
 		.expect(dragStartPosition.innerText).eql(dragEl.innerText);
 });
+
+
+
+fixture `Right-to-left grid`
+	.page `./rtl-grid.html`;
+
+test('Sort onto an item in an RTL row', async browser => {
+	const dragStartPosition = list1.child(0);
+	const dragEl = await dragStartPosition();
+	const dragEndPosition = list1.child(2);
+	const targetStartPosition = list1.child(2);
+	const target = await targetStartPosition();
+	const targetEndPosition = list1.child(1);
+
+	await browser
+		.expect(dragStartPosition.innerText).eql(dragEl.innerText)
+		.expect(targetStartPosition.innerText).eql(target.innerText)
+		.dragToElement(dragEl, target)
+		.expect(dragEndPosition.innerText).eql(dragEl.innerText)
+		.expect(targetEndPosition.innerText).eql(target.innerText);
+});
+
+test('Move to the end of an RTL row through the space after its last item', async browser => {
+	const dragStartPosition = list1.child(0);
+	const dragEl = await dragStartPosition();
+	const dragEndPosition = list1.child(3);
+	const lastStartPosition = list1.child(3);
+	const lastEl = await lastStartPosition();
+	const lastEndPosition = list1.child(2);
+
+	// The list is wider than its items, and in RTL the space after the last item is on the left
+	await browser
+		.expect(dragStartPosition.innerText).eql(dragEl.innerText)
+		.expect(lastStartPosition.innerText).eql(lastEl.innerText)
+		.dragToElement(dragEl, list1, { destinationOffsetX: 20 })
+		.expect(dragEndPosition.innerText).eql(dragEl.innerText)
+		.expect(lastEndPosition.innerText).eql(lastEl.innerText);
+});
