@@ -1020,6 +1020,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 			canSort = options.sort,
 			fromSortable = (putSortable || activeSortable),
 			vertical,
+			rtl,
 			_this = this,
 			completedFired = false;
 
@@ -1160,6 +1161,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 			)
 		) {
 			vertical = this._getDirection(evt, target) === 'vertical';
+			rtl = !vertical && css(el, 'direction') === 'rtl';
 
 			dragRect = getRect(dragEl);
 
@@ -1187,7 +1189,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 
 			let elLastChild = lastChild(el, options.draggable);
 
-			if (!elLastChild || _ghostIsLast(evt, vertical, this) && !elLastChild.animated) {
+			if (!elLastChild || _ghostIsLast(evt, vertical, this, rtl) && !elLastChild.animated) {
 				// Insert to end of list
 
 				// If already at end of list: Do not insert
@@ -1218,7 +1220,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 					return completed(true);
 				}
 			}
-			else if (elLastChild && _ghostIsFirst(evt, vertical, this)) {
+			else if (elLastChild && _ghostIsFirst(evt, vertical, this, rtl)) {
 				// Insert to start of list
 				let firstChild = getChild(el, 0, options, true);
 				if (firstChild === dragEl) {
@@ -1254,7 +1256,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 				}
 
 				direction = _getSwapDirection(
-					evt, target, targetRect, vertical,
+					_mirrorX(evt, rtl), target, _mirrorX(targetRect, rtl), vertical,
 					differentRowCol ? 1 : options.swapThreshold,
 					options.invertedSwapThreshold == null ? options.swapThreshold : options.invertedSwapThreshold,
 					isCircumstantialInvert,
@@ -1809,20 +1811,45 @@ function _unsilent() {
 	_silent = false;
 }
 
-function _ghostIsFirst(evt, vertical, sortable) {
-	let firstElRect = getRect(getChild(sortable.el, 0, sortable.options, true));
-	const childContainingRect = getChildContainingRectFromElement(sortable.el, sortable.options, ghostEl);
+/**
+ * The checks below compare x positions as if a horizontal list ran left to right.
+ * In a right-to-left list "after" is further left, so negate x (which swaps left
+ * and right) and the same comparisons hold.
+ * @param  {Object} rectOrEvt   A rect or a pointer event
+ * @param  {Boolean} rtl        Whether the list runs right to left
+ * @return {Object}             The value as is, or a mirrored copy
+ */
+function _mirrorX(rectOrEvt, rtl) {
+	if (!rtl) return rectOrEvt;
+	if ('clientX' in rectOrEvt) {
+		return { clientX: -rectOrEvt.clientX, clientY: rectOrEvt.clientY };
+	}
+	return {
+		top: rectOrEvt.top,
+		bottom: rectOrEvt.bottom,
+		left: -rectOrEvt.right,
+		right: -rectOrEvt.left,
+		width: rectOrEvt.width,
+		height: rectOrEvt.height
+	};
+}
+
+function _ghostIsFirst(evt, vertical, sortable, rtl) {
+	let firstElRect = _mirrorX(getRect(getChild(sortable.el, 0, sortable.options, true)), rtl);
+	const childContainingRect = _mirrorX(getChildContainingRectFromElement(sortable.el, sortable.options, ghostEl), rtl);
 	const spacer = 10;
+	evt = _mirrorX(evt, rtl);
 
 	return vertical ?
 		(evt.clientX < childContainingRect.left - spacer || evt.clientY < firstElRect.top && evt.clientX < firstElRect.right) :
 		(evt.clientY < childContainingRect.top - spacer || evt.clientY < firstElRect.bottom && evt.clientX < firstElRect.left)
 }
 
-function _ghostIsLast(evt, vertical, sortable) {
-	const lastElRect = getRect(lastChild(sortable.el, sortable.options.draggable));
-	const childContainingRect = getChildContainingRectFromElement(sortable.el, sortable.options, ghostEl);
+function _ghostIsLast(evt, vertical, sortable, rtl) {
+	const lastElRect = _mirrorX(getRect(lastChild(sortable.el, sortable.options.draggable)), rtl);
+	const childContainingRect = _mirrorX(getChildContainingRectFromElement(sortable.el, sortable.options, ghostEl), rtl);
 	const spacer = 10;
+	evt = _mirrorX(evt, rtl);
 
 	return vertical ?
 		(evt.clientX > childContainingRect.right + spacer || evt.clientY > lastElRect.bottom && evt.clientX > lastElRect.left) :
