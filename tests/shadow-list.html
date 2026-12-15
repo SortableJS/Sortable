@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>Fallback sorting in a shadow root</title>
+</head>
+<body>
+	<div id="scroller" style="position:relative; overflow:auto; overflow-anchor:none; width:240px; height:160px"></div>
+	<script>
+		Object.defineProperty(navigator, 'userAgent', { value: 'iPhone' });
+	</script>
+	<script src="../Sortable.js"></script>
+	<script>
+		const scroller = document.getElementById('scroller');
+		const shadow = scroller.attachShadow({ mode: 'open' });
+		shadow.innerHTML = '<div id="list"><div style="height:40px">Item 1</div><div style="height:40px">Item 2</div></div>' +
+			'<div style="height:150px"></div>';
+		new Sortable(shadow.getElementById('list'), { forceFallback: true, scroll: false });
+	</script>
+</body>
+</html>

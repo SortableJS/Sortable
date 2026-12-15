@@ -119,7 +119,7 @@ function matrix(el, selfOnly) {
 				appliedTransforms = transform + ' ' + appliedTransforms;
 			}
 			/* jshint boss:true */
-		} while (!selfOnly && (el = el.parentNode));
+		} while (!selfOnly && (el = getParentOrHost(el)));
 	}
 
 	const matrixFn = window.DOMMatrix || window.WebKitCSSMatrix || window.CSSMatrix || window.MSCSSMatrix;
@@ -222,7 +222,7 @@ function getRect(el, relativeToContainingBlock, relativeToNonStaticParent, undoS
 					break;
 				}
 				/* jshint boss:true */
-			} while (container = container.parentNode);
+			} while (container = getParentOrHost(container));
 		}
 	}
 
@@ -400,13 +400,15 @@ function getRelativeScrollOffset(el) {
 
 	if (el) {
 		do {
-			let elMatrix = matrix(el),
-				scaleX = elMatrix.a,
-				scaleY = elMatrix.d;
+			if (el.nodeType === 1) {
+				let elMatrix = matrix(el),
+					scaleX = elMatrix.a,
+					scaleY = elMatrix.d;
 
-			offsetLeft += el.scrollLeft * scaleX;
-			offsetTop += el.scrollTop * scaleY;
-		} while (el !== winScroller && (el = el.parentNode));
+				offsetLeft += el.scrollLeft * scaleX;
+				offsetTop += el.scrollTop * scaleY;
+			}
+		} while (el !== winScroller && (el = getParentOrHost(el)));
 	}
 
 	return [offsetLeft, offsetTop];

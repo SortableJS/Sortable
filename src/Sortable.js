@@ -877,15 +877,17 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 				ghostRelativeParent = container;
 
 				while (
-					css(ghostRelativeParent, 'position') === 'static' &&
-					css(ghostRelativeParent, 'transform') === 'none' &&
-					ghostRelativeParent !== document
+					ghostRelativeParent &&
+					ghostRelativeParent !== document &&
+					(ghostRelativeParent.nodeType !== 1 ||
+						(css(ghostRelativeParent, 'position') === 'static' &&
+							css(ghostRelativeParent, 'transform') === 'none'))
 				) {
-					ghostRelativeParent = ghostRelativeParent.parentNode;
+					ghostRelativeParent = getParentOrHost(ghostRelativeParent);
 				}
 
 				if (ghostRelativeParent !== document.body && ghostRelativeParent !== document.documentElement) {
-					if (ghostRelativeParent === document) ghostRelativeParent = getWindowScrollingElement();
+					if (!ghostRelativeParent || ghostRelativeParent === document) ghostRelativeParent = getWindowScrollingElement();
 
 					rect.top += ghostRelativeParent.scrollTop;
 					rect.left += ghostRelativeParent.scrollLeft;
