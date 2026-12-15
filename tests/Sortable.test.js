@@ -1,6 +1,47 @@
-import { Selector } from 'testcafe';
+import { ClientFunction, Selector } from 'testcafe';
 const itemHeight = 54; // px
 const leeway = 1;
+
+fixture `Fallback sorting in a shadow root`
+	.page `./shadow-list.html`;
+
+const getGhostPosition = ClientFunction(() => {
+	if (!Sortable.ghost) return null;
+	const rect = Sortable.ghost.getBoundingClientRect();
+	return { x: rect.left, y: rect.top };
+});
+
+for (const position of ['static', 'relative']) {
+	test(`The iOS fallback ghost follows the pointer in a ${position} shadow list`, async browser => {
+		const start = await browser.eval(() => {
+			const list = document.getElementById('scroller').shadowRoot.getElementById('list');
+			list.style.position = position;
+			const item = list.firstElementChild;
+			const rect = item.getBoundingClientRect();
+			item.dispatchEvent(new PointerEvent('pointerdown', {
+				bubbles: true, cancelable: true, composed: true, button: 0,
+				clientX: rect.left + 10, clientY: rect.top + 10
+			}));
+			document.dispatchEvent(new PointerEvent('pointermove', {
+				bubbles: true, cancelable: true, clientX: rect.left + 10, clientY: rect.top + 11
+			}));
+			return { x: rect.left, y: rect.top };
+		}, { dependencies: { position } });
+
+		await browser.expect(getGhostPosition()).eql(start);
+
+		const { x, y } = start;
+		await browser.eval(() => {
+			document.getElementById('scroller').scrollTop = 20;
+			document.dispatchEvent(new PointerEvent('pointermove', {
+				bubbles: true, cancelable: true, clientX: x + 25, clientY: y + 45
+			}));
+		}, { dependencies: { x, y } });
+
+		await browser.expect(getGhostPosition()).eql({ x: start.x + 15, y: start.y + 35 });
+		await browser.eval(() => document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })));
+	});
+}
 
 
 fixture `Simple Sorting`
