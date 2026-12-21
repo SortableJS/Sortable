@@ -600,41 +600,43 @@ Removes the sortable functionality completely.
 
 <a name="store"></a>
 ### Store
-Saving and restoring of the sort.
+
+This complete example saves one list's order in `localStorage` and restores it when you reload the page. Give each item a stable, unique `data-id`: Sortable stores the IDs, not the list items themselves.
 
 ```html
-<ul>
-	<li data-id="1">order</li>
-	<li data-id="2">save</li>
-	<li data-id="3">restore</li>
-</ul>
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Save and restore a Sortable list</title>
+</head>
+<body>
+	<ul id="saved-list">
+		<li data-id="1">Order</li>
+		<li data-id="2">Save</li>
+		<li data-id="3">Restore</li>
+	</ul>
+
+	<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.7/Sortable.min.js"></script>
+	<script>
+		const storageKey = 'sortable-list-order';
+		const sortable = Sortable.create(document.getElementById('saved-list'), {
+			store: {
+				get() {
+					const order = localStorage.getItem(storageKey);
+					return order ? order.split('|') : [];
+				},
+				set(instance) {
+					localStorage.setItem(storageKey, instance.toArray().join('|'));
+				}
+			}
+		});
+	</script>
+</body>
+</html>
 ```
 
-```js
-Sortable.create(el, {
-	group: "localStorage-example",
-	store: {
-		/**
-		 * Get the order of elements. Called once during initialization.
-		 * @param   {Sortable}  sortable
-		 * @returns {Array}
-		 */
-		get: function (sortable) {
-			var order = localStorage.getItem(sortable.options.group.name);
-			return order ? order.split('|') : [];
-		},
-
-		/**
-		 * Save the order of elements. Called onEnd (when the item is dropped).
-		 * @param {Sortable}  sortable
-		 */
-		set: function (sortable) {
-			var order = sortable.toArray();
-			localStorage.setItem(sortable.options.group.name, order.join('|'));
-		}
-	}
-})
-```
+Serve this file on localhost, drag an item, and reload to see the saved order. Sortable calls `store.get` once on initialization and `store.set` when a drag ends. To restore an earlier order without reloading, capture it with `sortable.toArray()` before the change and pass those IDs to `sortable.sort(previousOrder)`. Call `sortable.save()` afterward only if you also want to persist that restored order.
 
 
 ---
