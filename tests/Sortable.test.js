@@ -132,6 +132,23 @@ fixture `Grouping`
 
 let list2 = Selector('#list2');
 
+test('Destroy through a proxy removes the native drag listeners', async browser => {
+	const received = await browser.eval(() => {
+		const el = document.getElementById('list1');
+		const sortable = Sortable.get(el);
+		const events = [];
+		sortable.handleEvent = evt => events.push(evt.type);
+
+		new Proxy(sortable, {}).destroy();
+		el.dispatchEvent(new Event('dragenter'));
+		el.dispatchEvent(new Event('dragover'));
+
+		return events;
+	});
+
+	await browser.expect(received).eql([]);
+});
+
 test('Move to list of the same group', async browser => {
 	const dragStartPosition = list1.child(0);
 	const dragEl = await dragStartPosition();
