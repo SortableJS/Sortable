@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<title>MultiDrag selection</title>
+	<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<button id="outside">Deselect</button>
+<div class="list" id="list1"></div>
+<div class="list" id="list2"><div>Unselected item</div></div>
+<script src="../Sortable.js"></script>
+<script>
+	var list = document.getElementById('list1');
+	for (var i = 0; i < 5; i++) {
+		var item = document.createElement('div');
+		item.id = 'item' + i;
+		item.textContent = 'Item ' + i;
+		list.appendChild(item);
+	}
+	window.selectionEvents = [];
+	new Sortable(list, {
+		multiDrag: true,
+		selectedClass: 'selected',
+		onSelect: function(event) { selectionEvents.push(event); },
+		onDeselect: function(event) { selectionEvents.push(event); }
+	});
+</script>
+</body>
+</html>

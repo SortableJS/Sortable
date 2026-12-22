@@ -388,6 +388,40 @@ function index(el, selector) {
 }
 
 /**
+ * Gets several sibling indices without repeatedly walking the same parent.
+ * The lookup is local to this call so event handlers may change the DOM.
+ */
+function getIndices(elements) {
+	if (elements.length < 2 || typeof Map !== 'function') {
+		return elements.map(el => index(el));
+	}
+
+	const indices = new Map(),
+		parents = new Map();
+
+	return elements.map(el => {
+		if (!el || !el.parentNode) return -1;
+
+		if (!indices.has(el)) {
+			const parent = el.parentNode;
+			let cursor = parents.get(parent) || { element: parent.firstElementChild, index: 0 };
+			while (cursor.element) {
+				const child = cursor.element;
+				indices.set(child, cursor.index);
+				if (child.nodeName.toUpperCase() !== 'TEMPLATE' && child !== Sortable.clone) {
+					cursor.index++;
+				}
+				cursor.element = child.nextElementSibling;
+				if (child === el) break;
+			}
+			parents.set(parent, cursor);
+		}
+
+		return indices.get(el);
+	});
+}
+
+/**
  * Returns the scroll offset of the given element, added with all the scroll offsets of parent elements.
  * The value is returned in real pixels.
  * @param  {HTMLElement} el
@@ -578,6 +612,7 @@ export {
 	getChild,
 	lastChild,
 	index,
+	getIndices,
 	getRelativeScrollOffset,
 	indexOfObject,
 	getParentAutoScrollElement,
