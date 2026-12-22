@@ -415,6 +415,9 @@ function Sortable(el, options) {
 		}
 	}
 
+	// Native drag listeners must be removed with the same instance, even through a proxy.
+	this.destroy = this.destroy.bind(this);
+
 	// Setup drag mode
 	this.nativeDraggable = options.forceFallback ? false : supportDraggable;
 
