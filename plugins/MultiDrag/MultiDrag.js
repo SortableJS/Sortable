@@ -2,6 +2,7 @@ import {
 	toggleClass,
 	getRect,
 	index,
+	getIndices,
 	closest,
 	on,
 	off,
@@ -552,11 +553,14 @@ function MultiDragPlugin() {
 				multiDragElements.splice(index, 1);
 			}
 		},
-		eventProperties() {
+		eventProperties(name) {
 			const oldIndicies = [],
-				newIndicies = [];
+				newIndicies = [],
+				indices = !folding && (name === 'select' || name === 'deselect')
+					? getIndices(multiDragElements)
+					: null;
 
-			multiDragElements.forEach(multiDragElement => {
+			multiDragElements.forEach((multiDragElement, i) => {
 				oldIndicies.push({
 					multiDragElement,
 					index: multiDragElement.sortableIndex
@@ -569,7 +573,7 @@ function MultiDragPlugin() {
 				} else if (folding) {
 					newIndex = index(multiDragElement, ':not(.' + this.options.selectedClass + ')');
 				} else {
-					newIndex = index(multiDragElement);
+					newIndex = indices ? indices[i] : index(multiDragElement);
 				}
 				newIndicies.push({
 					multiDragElement,

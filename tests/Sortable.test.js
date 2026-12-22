@@ -384,3 +384,121 @@ test('Do not insert into empty list if outside emptyInsertThreshold', async brow
 		})
 		.expect(dragStartPosition.innerText).eql(dragEl.innerText);
 });
+
+fixture `MultiDrag Selection`
+	.page `./multi-drag.html`;
+
+test('Selection events preserve order and independent index snapshots', async browser => {
+	await browser.click('#item4').click('#item0', { modifiers: { shift: true } });
+	const selected = await browser.eval(() => selectionEvents.map(event => ({
+		item: event.item.id,
+		items: event.items.map(item => item.id),
+		indices: event.newIndicies.map(item => item.index)
+	})));
+	await browser.expect(selected).eql([
+		{ item: 'item4', items: ['item4'], indices: [4] },
+		{ item: 'item0', items: ['item4', 'item0'], indices: [4, 0] },
+		{ item: 'item1', items: ['item4', 'item0', 'item1'], indices: [4, 0, 1] },
+		{ item: 'item2', items: ['item4', 'item0', 'item1', 'item2'], indices: [4, 0, 1, 2] },
+		{ item: 'item3', items: ['item4', 'item0', 'item1', 'item2', 'item3'], indices: [4, 0, 1, 2, 3] }
+	]);
+	await browser.click('#outside');
+	const deselected = await browser.eval(() => selectionEvents.slice(5).map(event => ({
+		item: event.item.id,
+		indices: event.newIndicies.map(item => item.index)
+	})));
+	await browser.expect(deselected).eql([
+		{ item: 'item4', indices: [0, 1, 2, 3] },
+		{ item: 'item0', indices: [1, 2, 3] },
+		{ item: 'item1', indices: [2, 3] },
+		{ item: 'item2', indices: [3] },
+		{ item: 'item3', indices: [] }
+	]);
+});
+
+test('Selection indices reflect DOM changes made by the previous callback', async browser => {
+	await browser.eval(() => {
+		const list = document.getElementById('list1');
+		list.addEventListener('select', event => {
+			if (event.item.id === 'item0') list.insertBefore(document.getElementById('item4'), list.firstChild);
+		});
+	});
+	await browser.click('#item4').click('#item0').click('#item2');
+	await browser.expect(browser.eval(() => selectionEvents.map(event => event.newIndicies.map(item => item.index))))
+		.eql([[4], [4, 0], [0, 1, 3]]);
+});
+
+test('Selection indices skip templates but count other unselected children', async browser => {
+	await browser.eval(() => {
+		const list = document.getElementById('list1');
+		list.insertBefore(document.createElement('template'), list.firstChild);
+		list.insertBefore(document.createComment('marker'), list.firstChild);
+		const hidden = document.createElement('div');
+		hidden.style.display = 'none';
+		list.insertBefore(hidden, list.firstChild);
+	});
+	await browser.click('#item4').click('#item0').click('#item2');
+	await browser.expect(browser.eval(() => selectionEvents.map(event => event.newIndicies.map(item => item.index))))
+		.eql([[5], [5, 1], [5, 1, 3]]);
+});
+
+test('Selection indices handle detached items and items moved to another parent', async browser => {
+	await browser.click('#item0').click('#item1');
+	await browser.eval(() => {
+		document.getElementById('list2').appendChild(document.getElementById('item0'));
+		const item = document.getElementById('item1');
+		item.parentNode.removeChild(item);
+	});
+	await browser.click('#item2');
+	await browser.expect(browser.eval(() => selectionEvents[2].newIndicies.map(item => item.index)))
+		.eql([1, -1, 0]);
+});
+
+test('Shift selection retains filtered items in index calculations', async browser => {
+	await browser.eval(() => {
+		document.getElementById('item2').className = 'skip';
+		Sortable.get(document.getElementById('list1')).option('filter', '.skip');
+	});
+	await browser.click('#item0').click('#item4', { modifiers: { shift: true } });
+	await browser.expect(browser.eval(() => selectionEvents.map(event => event.item.id)))
+		.eql(['item0', 'item4', 'item1', 'item3']);
+	await browser.expect(browser.eval(() => selectionEvents[3].newIndicies.map(item => item.index)))
+		.eql([0, 4, 1, 3]);
+});
+
+test('Bulk selection avoids repeatedly scanning the same siblings', async browser => {
+	await browser.eval(() => {
+		const list = document.getElementById('list1');
+		for (let i = 5; i < 100; i++) {
+			const item = document.createElement('div');
+			item.id = 'item' + i;
+			item.textContent = 'Item ' + i;
+			list.appendChild(item);
+		}
+		window.siblingReads = 0;
+		window.siblingDescriptors = {};
+		['previousElementSibling', 'nextElementSibling'].forEach(name => {
+			const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, name);
+			siblingDescriptors[name] = descriptor;
+			Object.defineProperty(Element.prototype, name, {
+				configurable: true,
+				get: function() {
+					if (this.parentNode === list) siblingReads++;
+					return descriptor.get.call(this);
+				}
+			});
+		});
+	});
+	await browser.click('#item0').click('#item99', { modifiers: { shift: true } }).click('#outside');
+	const results = await browser.eval(() => {
+		Object.keys(siblingDescriptors).forEach(name => Object.defineProperty(Element.prototype, name, siblingDescriptors[name]));
+		return {
+			reads: siblingReads,
+			selects: selectionEvents.filter(event => event.type === 'select').length,
+			deselects: selectionEvents.filter(event => event.type === 'deselect').length
+		};
+	});
+	await browser.expect(results.selects).eql(100).expect(results.deselects).eql(100);
+	// An operation bound avoids relying on machine-dependent timing thresholds.
+	await browser.expect(results.reads).lt(100000);
+});
