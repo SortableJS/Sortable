@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><link rel="stylesheet" href="./style.css"></head><body>
+<button id="outside">Outside</button>
+<div class="list" id="list1"><div id="a">A</div><div id="b">B</div><div id="c">C</div></div>
+<div class="list" id="list2"><div id="d">D</div><div id="e">E</div></div>
+<script src="../Sortable.js"></script><script>
+window.first = new Sortable(document.getElementById('list1'), {multiDrag:true,multiDragKey:'Control',selectedClass:'selected'});
+window.second = new Sortable(document.getElementById('list2'), {multiDrag:true,multiDragKey:'Control',selectedClass:'selected'});
+Sortable.utils.select(document.getElementById('a'));
+</script></body></html>
