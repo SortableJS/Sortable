@@ -535,8 +535,8 @@ function MultiDragPlugin() {
 				if (!sortable || !sortable.options.multiDrag || ~multiDragElements.indexOf(el)) return;
 				if (multiDragSortable && multiDragSortable !== sortable) {
 					multiDragSortable.multiDrag._deselectMultiDrag();
-					multiDragSortable = sortable;
 				}
+				multiDragSortable = sortable;
 				toggleClass(el, sortable.options.selectedClass, true);
 				multiDragElements.push(el);
 			},

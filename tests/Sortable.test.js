@@ -384,3 +384,68 @@ test('Do not insert into empty list if outside emptyInsertThreshold', async brow
 		})
 		.expect(dragStartPosition.innerText).eql(dragEl.innerText);
 });
+
+
+fixture `Programmatic multi-drag selection`
+	.page `./multidrag-programmatic.html`;
+
+const selected = Selector('.selected');
+
+test('First ordinary click replaces programmatic selection', async t => {
+	await t.expect(selected.count).eql(1).click('#b').expect(selected.count).eql(1).expect(Selector('#b').hasClass('selected')).ok();
+});
+
+test('Outside click clears the initial programmatic selection', async t => {
+	await t.click('#outside').expect(selected.count).eql(0);
+});
+
+test('Programmatic selection in another list clears the first list', async t => {
+	await t.eval(() => Sortable.utils.select(document.getElementById('d')));
+	await t.expect(selected.count).eql(1).expect(Selector('#d').hasClass('selected')).ok();
+});
+
+test('Destroy clears the initial programmatic selection', async t => {
+	await t.eval(() => window.first.destroy());
+	await t.expect(selected.count).eql(0);
+});
+
+test('Control click retains the programmatic selection', async t => {
+	// TestCafe click modifiers do not dispatch the key events the plugin listens for.
+	await t.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', bubbles: true })));
+	await t.click('#b', {modifiers:{ctrl:true}}).expect(selected.count).eql(2)
+		.expect(Selector('#a').hasClass('selected')).ok().expect(Selector('#b').hasClass('selected')).ok();
+});
+
+test('Programmatic multiple selection stays in the same list', async t => {
+	await t.eval(() => {
+		Sortable.utils.select(document.getElementById('b'));
+		Sortable.utils.select(document.getElementById('a'));
+	});
+	await t.expect(selected.count).eql(2).click('#outside').expect(selected.count).eql(0);
+});
+
+test('Destroying an unrelated sortable preserves the selection', async t => {
+	await t.eval(() => window.second.destroy());
+	await t.expect(selected.count).eql(1).expect(Selector('#a').hasClass('selected')).ok();
+});
+
+test('avoidImplicitDeselect preserves a programmatic selection', async t => {
+	await t.eval(() => {
+		window.first.destroy();
+		window.first = new Sortable(document.getElementById('list1'), {
+			multiDrag: true,
+			multiDragKey: 'Control',
+			selectedClass: 'selected',
+			avoidImplicitDeselect: true
+		});
+		Sortable.utils.select(document.getElementById('a'));
+	});
+	await t.click('#outside').expect(selected.count).eql(1).expect(Selector('#a').hasClass('selected')).ok();
+});
+
+test('Ordinary click after releasing Control replaces the selection', async t => {
+	await t.eval(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Control', bubbles: true })));
+	await t.click('#b', {modifiers:{ctrl:true}}).expect(selected.count).eql(2);
+	await t.eval(() => document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Control', bubbles: true })));
+	await t.click('#c').expect(selected.count).eql(1).expect(Selector('#c').hasClass('selected')).ok();
+});
