@@ -350,6 +350,18 @@ test('Dragging from level 0 to level 2', async browser => {
 fixture `Empty Insert`
 	.page `./empty-list.html`;
 
+test('Do not insert into a hidden empty list near the viewport origin', async browser => {
+	await browser.eval(() => {
+		document.getElementById('list2').style.display = 'none';
+	});
+	const dragEl = await list1.child(0)();
+
+	await browser
+		.dragToElement(dragEl, Selector('html'), { destinationOffsetX: 2, destinationOffsetY: 2 })
+		.expect(list2.childElementCount).eql(0)
+		.expect(list1.child(0).innerText).eql(dragEl.innerText);
+});
+
 test('Insert into empty list if within emptyInsertThreshold', async browser => {
 	const threshold = await browser.eval(() => Sortable.get(document.getElementById('list2')).option('emptyInsertThreshold'));
 	const dragStartPosition = list1.child(0);
