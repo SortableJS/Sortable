@@ -237,7 +237,8 @@ let dragEl,
 				insideHorizontally = x >= (rect.left - threshold) && x <= (rect.right + threshold),
 				insideVertically = y >= (rect.top - threshold) && y <= (rect.bottom + threshold);
 
-			if (insideHorizontally && insideVertically) {
+			// Hidden lists have a zero rect at the origin, but a visible empty list can also have zero height.
+			if (insideHorizontally && insideVertically && sortable.getClientRects().length) {
 				return (ret = sortable);
 			}
 		});
