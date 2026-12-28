@@ -68,16 +68,22 @@ function closest(/**HTMLElement*/el, /**String*/selector, /**HTMLElement*/ctx, i
 	return null;
 }
 
-const R_SPACE = /\s+/g;
+const R_SPACE = /[\t\n\f\r ]+/g;
 
 function toggleClass(el, name, state) {
-	if (el && name) {
+	if (!el || !name) return;
+
+	const names = name.split(R_SPACE);
+	for (let i = 0; i < names.length; i++) {
+		const token = names[i];
+		if (!token) continue;
+
 		if (el.classList) {
-			el.classList[state ? 'add' : 'remove'](name);
+			el.classList[state ? 'add' : 'remove'](token);
 		}
 		else {
-			let className = (' ' + el.className + ' ').replace(R_SPACE, ' ').replace(' ' + name + ' ', ' ');
-			el.className = (className + (state ? ' ' + name : '')).replace(R_SPACE, ' ');
+			let className = (' ' + el.className + ' ').replace(R_SPACE, ' ').replace(' ' + token + ' ', ' ');
+			el.className = (className + (state ? ' ' + token : '')).replace(R_SPACE, ' ');
 		}
 	}
 }

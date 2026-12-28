@@ -8,6 +8,19 @@ fixture `Simple Sorting`
 
 let list1 = Selector('#list1');
 
+test('Toggle multiple classes without affecting other classes', async browser => {
+	const classes = await browser.eval(() => {
+		const item = document.createElement('div');
+		item.className = 'item';
+		Sortable.utils.toggleClass(item, ' chosen  highlighted\t', true);
+		const added = item.className;
+		Sortable.utils.toggleClass(item, 'chosen highlighted', false);
+		return [added, item.className];
+	});
+
+	await browser.expect(classes).eql(['item chosen highlighted', 'item']);
+});
+
 test('Sort down list', async browser => {
 	const dragStartPosition = list1.child(0);
 	const dragEl = await dragStartPosition();
