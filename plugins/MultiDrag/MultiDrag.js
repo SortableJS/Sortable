@@ -390,8 +390,7 @@ function MultiDragPlugin() {
 				folding = false;
 				// Do not "unfold" after around dragEl if reverted
 				if ((parentEl[expando].options.sort || parentEl !== rootEl) && multiDragElements.length > 1) {
-					let dragRect = getRect(dragEl),
-						multiDragIndex = index(dragEl, ':not(.' + this.options.selectedClass + ')');
+					let dragRect = getRect(dragEl);
 
 					if (!initialFolding && options.animation) dragEl.thisAnimationDuration = null;
 
@@ -419,6 +418,8 @@ function MultiDragPlugin() {
 						// properly they must all be removed
 						removeMultiDragElements();
 
+						// Use the position in the live children collection, including templates.
+						let multiDragIndex = [].indexOf.call(children, dragEl);
 						multiDragElements.forEach(multiDragElement => {
 							if (children[multiDragIndex]) {
 								parentEl.insertBefore(multiDragElement, children[multiDragIndex]);
