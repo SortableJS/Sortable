@@ -1161,7 +1161,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 			)
 		) {
 			vertical = this._getDirection(evt, target) === 'vertical';
-			rtl = !vertical && css(el, 'direction') === 'rtl';
+			rtl = !vertical && _runsRightToLeft(el);
 
 			dragRect = getRect(dragEl);
 
@@ -1809,6 +1809,18 @@ function _disableDraggable(el) {
 
 function _unsilent() {
 	_silent = false;
+}
+
+/**
+ * Whether a horizontal list lays its items out right to left. With `direction: rtl`,
+ * a `row-reverse` flex list runs left to right again.
+ * @param  {HTMLElement} el   The list
+ * @return {Boolean}
+ */
+function _runsRightToLeft(el) {
+	const elCSS = css(el);
+	const reversed = /flex/.test(elCSS.display) && elCSS.flexDirection === 'row-reverse';
+	return elCSS.direction === 'rtl' && !reversed;
 }
 
 /**

@@ -422,3 +422,20 @@ test('Move to the end of an RTL row through the space after its last item', asyn
 		.expect(dragEndPosition.innerText).eql(dragEl.innerText)
 		.expect(lastEndPosition.innerText).eql(lastEl.innerText);
 });
+
+
+
+fixture `Right-to-left reversed row`
+	.page `./rtl-row-reverse.html`;
+
+// `row-reverse` flips `direction: rtl` back, so the items run left to right
+test('Sort onto an item in an RTL row-reverse row', async browser => {
+	const items = list1.child();
+
+	await browser
+		.dragToElement(items.withExactText('B'), items.withExactText('D'));
+
+	for (const [index, text] of [...'ACDBEF'].entries()) {
+		await browser.expect(items.nth(index).innerText).eql(text);
+	}
+});
