@@ -8,6 +8,26 @@ fixture `Simple Sorting`
 
 let list1 = Selector('#list1');
 
+test('MultiDrag keeps the drop position after a leading template', async browser => {
+	await browser.eval(() => {
+		const list = document.getElementById('list1');
+		Sortable.get(list).destroy();
+		list.insertBefore(document.createElement('template'), list.firstChild);
+		new Sortable(list, { multiDrag: true, draggable: 'div' });
+	});
+
+	const items = list1.find('div');
+	await browser
+		.click(items.nth(3))
+		.click(items.nth(4))
+		.dragToElement(items.nth(4), items.nth(1))
+		.expect(list1.child(0).tagName).eql('template')
+		.expect(items.nth(0).innerText).eql('Item 1.1')
+		.expect(items.nth(1).innerText).eql('Item 1.4')
+		.expect(items.nth(2).innerText).eql('Item 1.5')
+		.expect(items.nth(3).innerText).eql('Item 1.2');
+});
+
 test('Sort down list', async browser => {
 	const dragStartPosition = list1.child(0);
 	const dragEl = await dragStartPosition();
