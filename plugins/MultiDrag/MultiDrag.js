@@ -139,6 +139,8 @@ function MultiDragPlugin() {
 				multiDragSortable.multiDrag._deselectMultiDrag();
 			}
 
+			multiDragElements = multiDragElements.filter(el => el && el.parentNode);
+
 			multiDragElements.forEach(multiDragElement => {
 				multiDragElement.sortableIndex = index(multiDragElement);
 			});
@@ -531,6 +533,7 @@ function MultiDragPlugin() {
 			 * @param  {HTMLElement} el    The element to be selected
 			 */
 			select(el) {
+				if (!el || !el.parentNode) return;
 				let sortable = el.parentNode[expando];
 				if (!sortable || !sortable.options.multiDrag || ~multiDragElements.indexOf(el)) return;
 				if (multiDragSortable && multiDragSortable !== sortable) {
@@ -545,9 +548,18 @@ function MultiDragPlugin() {
 			 * @param  {HTMLElement} el    The element to be deselected
 			 */
 			deselect(el) {
-				let sortable = el.parentNode[expando],
-					index = multiDragElements.indexOf(el);
-				if (!sortable || !sortable.options.multiDrag || !~index) return;
+				if (!el) return;
+				let index = multiDragElements.indexOf(el);
+				if (!~index) return;
+				let sortable = el.parentNode && el.parentNode[expando];
+				if (!sortable) {
+					if (multiDragSortable && multiDragSortable.options && multiDragSortable.options.selectedClass) {
+						toggleClass(el, multiDragSortable.options.selectedClass, false);
+					}
+					multiDragElements.splice(index, 1);
+					return;
+				}
+				if (!sortable.options.multiDrag) return;
 				toggleClass(el, sortable.options.selectedClass, false);
 				multiDragElements.splice(index, 1);
 			}
