@@ -24,6 +24,22 @@ test('Sort down list', async browser => {
 		.expect(targetEndPosition.innerText).eql(target.innerText);
 });
 
+test('Sort to the last item before a trailing comment', async browser => {
+	await browser.eval(() => {
+		document.getElementById('list1').appendChild(document.createComment('container'));
+	});
+
+	const dragEl = await list1.child(3)();
+	const target = await list1.child(4)();
+
+	await browser
+		.dragToElement(dragEl, target)
+		.expect(list1.child(4).innerText).eql(dragEl.innerText);
+
+	const lastNode = await browser.eval(() => document.getElementById('list1').lastChild.nodeValue);
+	await browser.expect(lastNode).eql('container');
+});
+
 test('Sort up list', async browser => {
 	const dragStartPosition = list1.child(2);
 	const dragEl = await dragStartPosition();
