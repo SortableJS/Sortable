@@ -1284,7 +1284,7 @@ Sortable.prototype = /** @lends Sortable.prototype */ {
 
 				lastDirection = direction;
 
-				let nextSibling = target.nextElementSibling,
+				let nextSibling = target.nextSibling,
 					after = false;
 
 				after = direction === 1;
