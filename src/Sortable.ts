@@ -250,7 +250,9 @@ export default class Sortable {
 					if (Sortable.dragged) {
 						const prevPointerEvents = Sortable.dragged.style.pointerEvents;
 						Sortable.dragged.style.pointerEvents = "none";
+						if (Sortable.clone) Sortable.clone.style.display = "none";
 						const elFromPoint = document.elementFromPoint(coords.x, coords.y) as HTMLElement | null;
+						if (Sortable.clone) Sortable.clone.style.display = "";
 						Sortable.dragged.style.pointerEvents = prevPointerEvents;
 
 						if (elFromPoint) {

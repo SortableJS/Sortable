@@ -1,0 +1,67 @@
+# Puerta QA del kit para este fork (npm + validadores nativos auto-detectados).
+
+[[gate_commands]]
+name = "test-unit"
+program = "npm"
+args = ["run", "test:unit"]
+paths = ["src", "package.json"]
+
+[check_files]
+legacy_max_lines = { "docs/ci.md" = 285 }
+
+# Límites automáticos por tipo de fichero (estándar kit: nombre exacto > sufijo).
+[check_files.rules.agents-md]
+dir = "."
+name = "AGENTS.md"
+suffix = ".md"
+max_lines = 200
+
+[check_files.rules.claude-md]
+dir = "."
+name = "CLAUDE.md"
+suffix = ".md"
+max_lines = 200
+
+[check_files.rules.skill-md]
+dir = "."
+name = "SKILL.md"
+suffix = ".md"
+max_lines = 500
+
+[check_files.rules.handoff-md]
+dir = "."
+name = "HANDOFF.md"
+suffix = ".md"
+max_lines = 80
+
+[check_files.rules.progress-md]
+dir = "."
+name = "PROGRESS.md"
+suffix = ".md"
+max_lines = 120
+
+[check_files.rules.docs-diario-md]
+dir = "docs/diario"
+suffix = ".md"
+max_lines = 150
+
+# Corpus importado en contenido/: exento de facto (ratchet solo-baja, no crecer).
+
+[lint_bash]
+max_lines = 10
+ignore_dirs = [".git", ".dart_tool", "build", "dist", "target", "node_modules", ".venv"]
+ignore_paths = ["debug-test.sh", "patch_sortable.sh", "run-deep-debug.sh", "src/patch_sortable.sh", "migrate.sh", "setup.sh", ".github/scripts/check-syntax.sh"]
+
+[security]
+fail_on = "high"
+
+# Fork upstream: los presets TS estrictos (sin any/console) no aplican a esta
+# base heredada; no crecer con any/console nuevos fuera de src/tests legados.
+[anti_patterns]
+presets = []
+
+[[gate_commands]]
+name = "typecheck"
+program = "npm"
+args = ["run", "typecheck"]
+paths = ["src", "package.json", "tsconfig.json"]
