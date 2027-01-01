@@ -47,12 +47,11 @@ export default function AnimationStateManager() {
 				return;
 			}
 
-			let animating = false,
+			let animations = [],
 				animationTime = 0;
 
 			animationStates.forEach((state) => {
 				let time = 0,
-					animatingThis = false,
 					target = state.target,
 					fromRect = target.fromRect,
 					toRect = getRect(target),
@@ -91,19 +90,22 @@ export default function AnimationStateManager() {
 					target.prevFromRect = fromRect;
 					target.prevToRect = toRect;
 
-					if (!time) {
-						time = this.options.animation;
-					}
-					this.animate(
+					animations.push({
 						target,
-						animatingRect,
+						currentRect: animatingRect,
 						toRect,
-						time
-					);
+						duration: time || this.options.animation
+					});
 				}
+			});
 
-				if (time) {
-					animating = true;
+			if (animations.length) {
+				// Keep custom animation hooks in control of their own transitions.
+				const useBatch = this.animate === animate;
+				if (useBatch) playAnimations(this, animations);
+
+				animations.forEach(({ target, currentRect, toRect, duration: time }) => {
+					if (!useBatch) this.animate(target, currentRect, toRect, time);
 					animationTime = Math.max(animationTime, time);
 					clearTimeout(target.animationResetTimer);
 					target.animationResetTimer = setTimeout(function() {
@@ -114,12 +116,11 @@ export default function AnimationStateManager() {
 						target.thisAnimationDuration = null;
 					}, time);
 					target.thisAnimationDuration = time;
-				}
-			});
-
+				});
+			}
 
 			clearTimeout(animationCallbackId);
-			if (!animating) {
+			if (!animations.length) {
 				if (typeof(callback) === 'function') callback();
 			} else {
 				animationCallbackId = setTimeout(function() {
@@ -129,37 +130,52 @@ export default function AnimationStateManager() {
 			animationStates = [];
 		},
 
-		animate(target, currentRect, toRect, duration) {
-			if (duration) {
-				css(target, 'transition', '');
-				css(target, 'transform', '');
-				let elMatrix = matrix(this.el),
-					scaleX = elMatrix && elMatrix.a,
-					scaleY = elMatrix && elMatrix.d,
-					translateX = (currentRect.left - toRect.left) / (scaleX || 1),
-					translateY = (currentRect.top - toRect.top) / (scaleY || 1);
-
-				target.animatingX = !!translateX;
-				target.animatingY = !!translateY;
-
-				css(target, 'transform', 'translate3d(' + translateX + 'px,' + translateY + 'px,0)');
-
-				this.forRepaintDummy = repaint(target); // repaint
-
-				css(target, 'transition', 'transform ' + duration + 'ms' + (this.options.easing ? ' ' + this.options.easing : ''));
-				css(target, 'transform', 'translate3d(0,0,0)');
-				(typeof target.animated === 'number') && clearTimeout(target.animated);
-				target.animated = setTimeout(function () {
-					css(target, 'transition', '');
-					css(target, 'transform', '');
-					target.animated = false;
-
-					target.animatingX = false;
-					target.animatingY = false;
-				}, duration);
-			}
-		}
+		animate
 	};
+}
+
+function animate(target, currentRect, toRect, duration) {
+	if (duration) playAnimations(this, [{ target, currentRect, toRect, duration }]);
+}
+
+// Finish measuring every destination before applying any transforms.
+// Read the list's scale once and commit all starting positions together.
+function playAnimations(sortable, animations) {
+	// Cancel any interrupted transitions before reading the shared scale.
+	animations.forEach(({ target }) => {
+		css(target, 'transition', '');
+		css(target, 'transform', '');
+	});
+
+	let elMatrix = matrix(sortable.el),
+		scaleX = (elMatrix && elMatrix.a) || 1,
+		scaleY = (elMatrix && elMatrix.d) || 1;
+
+	animations.forEach(({ target, currentRect, toRect }) => {
+		let translateX = (currentRect.left - toRect.left) / scaleX,
+			translateY = (currentRect.top - toRect.top) / scaleY;
+
+		target.animatingX = !!translateX;
+		target.animatingY = !!translateY;
+
+		css(target, 'transform', 'translate3d(' + translateX + 'px,' + translateY + 'px,0)');
+	});
+
+	sortable.forRepaintDummy = repaint(animations.length === 1 ? animations[0].target : sortable.el);
+
+	animations.forEach(({ target, duration }) => {
+		css(target, 'transition', 'transform ' + duration + 'ms' + (sortable.options.easing ? ' ' + sortable.options.easing : ''));
+		css(target, 'transform', 'translate3d(0,0,0)');
+		(typeof target.animated === 'number') && clearTimeout(target.animated);
+		target.animated = setTimeout(function () {
+			css(target, 'transition', '');
+			css(target, 'transform', '');
+			target.animated = false;
+
+			target.animatingX = false;
+			target.animatingY = false;
+		}, duration);
+	});
 }
 
 function repaint(target) {
