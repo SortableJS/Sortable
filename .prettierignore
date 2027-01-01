@@ -1,0 +1,11 @@
+node_modules/
+dist/
+build/
+playwright-report/
+test-results/
+coverage/
+.nyc_output/
+Sortable.js
+Sortable.min.js
+*.map
+modular/

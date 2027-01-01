@@ -2,6 +2,7 @@
 <html>
 <head>
 	<title></title>
+	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="stylesheet" type="text/css" href="./style.css">
 </head>
 <body>
@@ -17,10 +18,16 @@
 
 
 
-<script src="../Sortable.js"></script>
+<script src="/dist/Sortable.min.js"></script>
+<script type="text/javascript">
+	function testSortableOptions() {
+		return window.__sortableTestOptions || {};
+	}
+</script>
+
 
 <script type="text/javascript">
-	new Sortable(document.getElementById('list1'), { handle: '.handle' });
+	new Sortable(document.getElementById('list1'), { ...testSortableOptions(), handle: '.handle' });
 </script>
 
 </body>

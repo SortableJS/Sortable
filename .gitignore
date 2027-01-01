@@ -4,3 +4,16 @@ mock.png
 .build*
 jquery.fn.*
 .idea/
+temp/
+coverage/
+.nyc_output/
+test-results/
+
+# Build outputs & Coverage
+dist/
+modular/
+.nyc_output/
+coverage/
+
+# Archivos temporales del servidor E2E
+tests/e2e/.public/
