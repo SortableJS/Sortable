@@ -8,6 +8,64 @@ fixture `Simple Sorting`
 
 let list1 = Selector('#list1');
 
+test('Animated sort measures all rows before applying any transforms', async browser => {
+	const result = await browser.eval(() => {
+		const list = document.getElementById('list1');
+		const sortable = Sortable.get(list);
+		const rows = Array.from(list.children);
+		let mixedReads = 0;
+
+		rows.forEach((row, i) => {
+			row.dataset.id = String(i);
+			const measure = row.getBoundingClientRect.bind(row);
+			row.getBoundingClientRect = () => {
+				if (rows.some(item => item.style.transform)) mixedReads++;
+				return measure();
+			};
+		});
+
+		sortable.option('animation', 200);
+		sortable.sort(sortable.toArray().reverse(), true);
+		return {
+			mixedReads,
+			order: sortable.toArray(),
+			moving: rows.map(row => !!row.animatingY)
+		};
+	});
+
+	await browser
+		.expect(result.mixedReads).eql(0)
+		.expect(result.order).eql(['4', '3', '2', '1', '0'])
+		.expect(result.moving).eql([true, true, false, true, true]);
+});
+
+test('Animated sort respects a custom animate method', async browser => {
+	const result = await browser.eval(() => {
+		const list = document.getElementById('list1');
+		const sortable = Sortable.get(list);
+		const moves = [];
+
+		sortable.option('animation', 200);
+		sortable.animate = function (target, from, to, duration) {
+			moves.push([target.innerText, to.top - from.top, duration]);
+		};
+		sortable.sort(sortable.toArray().reverse(), true);
+		return {
+			moves,
+			transformed: Array.from(list.children).some(row => !!row.style.transform)
+		};
+	});
+
+	await browser
+		.expect(result.moves).eql([
+			['Item 1.1', 4 * itemHeight, 200],
+			['Item 1.2', 2 * itemHeight, 200],
+			['Item 1.4', -2 * itemHeight, 200],
+			['Item 1.5', -4 * itemHeight, 200]
+		])
+		.expect(result.transformed).notOk();
+});
+
 test('Sort down list', async browser => {
 	const dragStartPosition = list1.child(0);
 	const dragEl = await dragStartPosition();
